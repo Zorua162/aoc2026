@@ -39,12 +39,16 @@ fn count_squares(points: Vec<Point>, max_size: usize) -> usize {
 
 fn find_squares(point: &Point, points: &Vec<Point>, max_size: usize) -> usize {
     let mut count = 0;
-    for i in point.x..max_size {
-        for j in point.y..max_size {
-            if check_square(points, point.x, point.y, i, j) {
-                println!("Count found at {}", point);
-                count += 1;
-            }
+
+    let min_size = if point.x == point.y {
+        point.x + 1
+    } else {
+        point.x.max(point.y)
+    };
+    for i in min_size..max_size {
+        if check_square(points, point.x, point.y, i, i) {
+            println!("Count found at {}", point);
+            count += 1;
         }
     }
     count
