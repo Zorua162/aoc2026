@@ -37,15 +37,10 @@ fn count_squares(points: Vec<Point>, max_size: usize) -> usize {
     count
 }
 
-fn find_squares(point: &Point, points: &Vec<Point>, max_size: usize) -> usize {
+fn find_squares(point: &Point, points: &[Point], max_size: usize) -> usize {
     let mut count = 0;
 
-    let min_size = if point.x == point.y {
-        point.x + 1
-    } else {
-        point.x.max(point.y)
-    };
-    for i in min_size..max_size {
+    for i in 1..max_size {
         if check_square(points, point.x, point.y, i, i) {
             println!("Count found at {}", point);
             count += 1;
@@ -54,16 +49,10 @@ fn find_squares(point: &Point, points: &Vec<Point>, max_size: usize) -> usize {
     count
 }
 
-fn check_square(points: &Vec<Point>, x1: usize, y1: usize, plus_x: usize, plus_y: usize) -> bool {
-    if !has_point(points, x1 + plus_x, y1) {
-        false
-    } else if !has_point(points, x1, y1 + plus_x) {
-        false
-    } else if !has_point(points, x1 + plus_x, y1 + plus_y) {
-        false
-    } else {
-        true
-    }
+fn check_square(points: &[Point], x1: usize, y1: usize, plus_x: usize, plus_y: usize) -> bool {
+    has_point(points, x1 + plus_x, y1)
+        && has_point(points, x1, y1 + plus_x)
+        && has_point(points, x1 + plus_x, y1 + plus_y)
 }
 
 fn has_point(points: &[Point], x: usize, y: usize) -> bool {
@@ -94,13 +83,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_part_one() {
+    fn test_part_one_simple() {
         let result = part_one(&advent_of_code::template::read_file(
             "examples",
             DAY,
             Some("simple"),
         ));
         assert_eq!(result, Some(1));
+    }
+
+    #[test]
+    fn test_part_one_medium() {
+        let result = part_one(&advent_of_code::template::read_file(
+            "examples",
+            DAY,
+            Some("medium"),
+        ));
+        assert_eq!(result, Some(5));
+    }
+
+    #[test]
+    fn test_part_one() {
+        let result = part_one(&advent_of_code::template::read_file("examples", DAY, None));
+        assert_eq!(result, Some(30));
     }
 
     #[test]
