@@ -8,6 +8,24 @@ struct Point {
     y: usize,
 }
 
+#[derive(Debug, PartialEq)]
+struct Square {
+    points: [Point; 4],
+}
+
+impl Square {
+    fn from(x: usize, y: usize, i: usize, j: usize) -> Self {
+        Self {
+            points: [
+                Point { x: x - j, y: y + i },
+                Point { x: x + i, y: y + j },
+                Point { x: x + j, y: y - i },
+                Point { x: x - i, y: y - j },
+            ],
+        }
+    }
+}
+
 impl fmt::Display for Point {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "({}, {})", self.x, self.y)
@@ -20,7 +38,7 @@ pub fn part_one(input: &str) -> Option<usize> {
 
     let max_size = count_size(input);
 
-    Some(count_squares(points, max_size))
+    Some(count_squares(&points, max_size))
 }
 
 fn count_size(input: &str) -> usize {
@@ -28,11 +46,11 @@ fn count_size(input: &str) -> usize {
     first_line.len()
 }
 
-fn count_squares(points: Vec<Point>, max_size: usize) -> usize {
+fn count_squares(points: &[Point], max_size: usize) -> usize {
     let mut count = 0;
     // Loop over each point and then loop between current x/y and max size and look for 3 points
-    for point in &points {
-        count += find_squares(point, &points, max_size);
+    for point in points {
+        count += find_squares(point, points, max_size);
     }
     count
 }
@@ -42,7 +60,6 @@ fn find_squares(point: &Point, points: &[Point], max_size: usize) -> usize {
 
     for i in 1..max_size {
         if check_square(points, point.x, point.y, i, i) {
-            println!("Count found at {}", point);
             count += 1;
         }
     }
@@ -74,8 +91,84 @@ fn parse_points(input: &str) -> Vec<Point> {
     points
 }
 
-pub fn part_two(_input: &str) -> Option<u64> {
-    None
+pub fn part_two(input: &str) -> Option<usize> {
+    let points = parse_points(input);
+    dbg!(&points);
+
+    let max_size = count_size(input);
+
+    let count = count_squares(&points, max_size);
+
+    Some(count + rotated_count(&points, max_size))
+}
+
+fn rotated_count(points: &[Point], max_size: usize) -> usize {
+    let mut count = 0;
+
+    for x in 0..max_size {
+        for y in 0..max_size {
+            count += check_for_rotated(points, x, y, max_size)
+        }
+    }
+
+    count
+}
+
+fn check_for_rotated(points: &[Point], x: usize, y: usize, max_size: usize) -> usize {
+    // Check one quadrant to the top and left of this point
+    //
+    // y is 0 to point.y
+    // x is x to max_size
+    //
+    // let mut found_squares = vec![];
+    let mut count = 0;
+    for j in 1..max_size {
+        for i in 1..max_size {
+            if (x as isize) - (i as isize) < 0 || (x as isize) - (j as isize) < 0 {
+                continue;
+            }
+
+            if (y as isize) - (i as isize) < 0 || (y as isize) - (j as isize) < 0 {
+                continue;
+            }
+
+            if i == 0 && j == 0 {
+                continue;
+            }
+            // let square = Square::from(x, y, i, j);
+            if is_square(points, x, y, i, j) {
+                println!("Rotated found at {}, {}, {}, {}", x, y, i, j);
+                count += 1;
+                // found_squares.push(square);
+            }
+        }
+    }
+
+    count
+}
+
+fn is_square(points: &[Point], x: usize, y: usize, i: usize, j: usize) -> bool {
+    // x and y are the center of the rotation.
+    // i and j are distances moved out from x and y
+    // This is a valid square if +/- i and j around x and y are all in points.
+
+    // x - 2, y + 1
+    // x + 1, y + 2
+    // x + 2, y - 1
+    // x - 1, y - 2
+    //
+    // x - j, y + i
+    // x + i, y + j
+    // x + j, y - i
+    // x - i, y - j
+    //
+    //
+    // i switches with j on the vertical and horizontal.
+
+    has_point(points, x - j, y + i)
+        && has_point(points, x + i, y + j)
+        && has_point(points, x + j, y - i)
+        && has_point(points, x - i, y - j)
 }
 
 #[cfg(test)]
@@ -109,8 +202,58 @@ mod tests {
     }
 
     #[test]
+    fn test_part_two_01() {
+        let result = part_two(&advent_of_code::template::read_file(
+            "examples",
+            DAY,
+            Some("part2-01"),
+        ));
+        assert_eq!(result, Some(1));
+    }
+
+    #[test]
+    fn test_part_two_02() {
+        let result = part_two(&advent_of_code::template::read_file(
+            "examples",
+            DAY,
+            Some("part2-02"),
+        ));
+        assert_eq!(result, Some(1));
+    }
+
+    #[test]
+    fn test_part_two_03() {
+        let result = part_two(&advent_of_code::template::read_file(
+            "examples",
+            DAY,
+            Some("part2-03"),
+        ));
+        assert_eq!(result, Some(1));
+    }
+
+    #[test]
+    fn test_part_two_04() {
+        let result = part_two(&advent_of_code::template::read_file(
+            "examples",
+            DAY,
+            Some("part2-04"),
+        ));
+        assert_eq!(result, Some(6));
+    }
+
+    #[test]
+    fn test_part_two_05() {
+        let result = part_two(&advent_of_code::template::read_file(
+            "examples",
+            DAY,
+            Some("part2-05"),
+        ));
+        assert_eq!(result, Some(6));
+    }
+
+    #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY, None));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(196));
     }
 }
