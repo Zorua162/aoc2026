@@ -102,8 +102,72 @@ fn check_line(line: &str, attempt: String) -> bool {
     true
 }
 
-pub fn part_two(_input: &str) -> Option<u64> {
+pub fn part_two(input: &str) -> Option<u64> {
+    // One long line...
+    let line = input.replace("\n", "");
+    println!("line is {line}");
+    // // First lets see if the part one strat might just brute force it?
+    // let possible: HashSet<char> = line.chars().filter(|x| x != &'?').collect();
+    // let line_size = line.len();
+
+    // for (i, _) in line.chars().enumerate() {
+    //     println!("Starting index {i}/{line_size}");
+    //     if try_index(i, &line, &possible) {
+    //         return Some(i as u64);
+    //     }
+    // }
+    // Need a less naive solution, as this one is blowing up too much to run.
+    // Current thinking is some kind of "folding" where if you were to imagine
+    // folding, or I guess splitting the barcode up, then matching up the
+    // splits, and if you find a place where two values don't match or aren't ?
+    // then its not valid.
+    //
+    // Could probably still be relatively naieve and start at a split of 1, then
+    // 2 as this will be fast to validate, but need to still be thorough.
+    //
+
+    // So step 1: Split barcode into chunks of 1. we will immediatly so an overlap
+    // step 2: split into size of 2. will still see overlap, but more to check now
+    // step n.. split into size of n, check overlaps, if no invalid then this is the
+    // solution
+    for (split_size, _) in line.chars().enumerate() {
+        if split_size == 0 {
+            continue;
+        }
+        if valid_split(split_size, &line) {
+            return Some(split_size as u64);
+        }
+    }
     None
+}
+
+fn valid_split(split_size: usize, line: &str) -> bool {
+    let chunks = line
+        .chars()
+        .collect::<Vec<char>>()
+        .chunks(split_size)
+        .map(|c| c.iter().collect::<String>())
+        .collect::<Vec<String>>();
+
+    let first_line = chunks.first();
+
+    for (i, char) in first_line
+        .expect("First line was missing for {line}")
+        .chars()
+        .enumerate()
+    {
+        for comp_line in &chunks[1..] {
+            let comp_char = comp_line.chars().nth(i);
+            if comp_char.is_some()
+                && comp_char != Some(char)
+                && comp_char != Some('?')
+                && char != '?'
+            {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 #[cfg(test)]
@@ -118,8 +182,12 @@ mod tests {
 
     #[test]
     fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY, None));
-        assert_eq!(result, None);
+        let result = part_two(&advent_of_code::template::read_file(
+            "examples",
+            DAY,
+            Some("part2"),
+        ));
+        assert_eq!(result, Some(16));
     }
 }
 
