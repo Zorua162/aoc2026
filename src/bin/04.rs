@@ -1,3 +1,4 @@
+use itertools::iproduct;
 use std::collections::HashSet;
 
 advent_of_code::solution!(4);
@@ -130,7 +131,9 @@ pub fn part_two(input: &str) -> Option<u64> {
     // step 2: split into size of 2. will still see overlap, but more to check now
     // step n.. split into size of n, check overlaps, if no invalid then this is the
     // solution
+    let line_size = line.len();
     for (split_size, _) in line.chars().enumerate() {
+        println!("Starting size {split_size}/{line_size}");
         if split_size == 0 {
             continue;
         }
@@ -149,22 +152,21 @@ fn valid_split(split_size: usize, line: &str) -> bool {
         .map(|c| c.iter().collect::<String>())
         .collect::<Vec<String>>();
 
-    let first_line = chunks.first();
+    let combinations = iproduct!(&chunks, &chunks);
 
-    for (i, char) in first_line
-        .expect("First line was missing for {line}")
-        .chars()
-        .enumerate()
-    {
-        for comp_line in &chunks[1..] {
-            let comp_char = comp_line.chars().nth(i);
-            if comp_char.is_some()
-                && comp_char != Some(char)
-                && comp_char != Some('?')
-                && char != '?'
-            {
-                return false;
-            }
+    for (line_one, line_two) in combinations {
+        if !compare_two_lines(line_one, line_two) {
+            return false;
+        }
+    }
+    true
+}
+
+fn compare_two_lines(line_one: &str, line_two: &str) -> bool {
+    for (i, char) in line_one.chars().enumerate() {
+        let comp_char = line_two.chars().nth(i);
+        if comp_char.is_some() && comp_char != Some(char) && comp_char != Some('?') && char != '?' {
+            return false;
         }
     }
     true
